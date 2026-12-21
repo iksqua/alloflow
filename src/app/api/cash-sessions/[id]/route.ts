@@ -2,6 +2,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { writeFiscalJournalEntry } from '@/lib/fiscal/journal'
+import { z } from 'zod'
+
+const closeSchema = z.object({
+  closing_float: z.number().finite().nonnegative().optional(),
+})
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient()
@@ -27,8 +32,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'session_already_closed' }, { status: 409 })
   }
 
-  const body = await req.json().catch(() => ({}))
-  const { closing_float } = body
+  const parsedBody = closeSchema.safeParse(await req.json().catch(() => ({})))
+  if (!parsedBody.success) return NextResponse.json({ error: parsedBody.error.flatten() }, { status: 400 })
+  const { closing_float } = parsedBody.data
 
   // Step 1: Close the session FIRST to prevent new orders/payments from being linked
   // This acts as a fence — any new order will see status='closed' and be rejected

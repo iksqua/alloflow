@@ -42,6 +42,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     .from('orders')
     .update({ status: 'refunded', updated_at: new Date().toISOString() })
     .eq('id', id)
+    .eq('establishment_id', profile.establishment_id)
     .eq('status', 'paid')
     .select('id')
 
@@ -68,6 +69,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       .from('orders')
       .update({ status: 'paid', updated_at: new Date().toISOString() })
       .eq('id', id)
+      .eq('establishment_id', profile.establishment_id)
       .eq('status', 'refunded')
     if (rollbackErr) {
       console.error('[refund] CRITICAL: rollback failed — order stuck as refunded with no fiscal entry. order_id:', id, rollbackErr)
